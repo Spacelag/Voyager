@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.voyagerfiles.app.VoyagerApp
 import com.voyagerfiles.R
+import com.voyagerfiles.data.model.FileItem
 import com.voyagerfiles.data.duplicates.DuplicateScan
 import com.voyagerfiles.data.duplicates.DuplicateScanProgress
 import com.voyagerfiles.data.duplicates.DuplicateScanner
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 data class DuplicateState(
@@ -66,30 +68,61 @@ class DuplicateViewModel @JvmOverloads constructor(
     }
 
     fun scan(path: String) {
-        if (job?.isActive == true) return
         val pendingSave = exclusionSave
+        startScan { progress ->
+            pendingSave?.join()
+            scanner.scan(File(path), prefs.readDuplicateExclusionKeywords(), progress)
+        }
+    }
+
+    fun scanIndexed(files: List<FileItem>, hasPermission: () -> Boolean) {
+        val pendingSave = exclusionSave
+        startScan { progress ->
+            pendingSave?.join()
+            check(hasPermission()) { "Shared storage permission is required." }
+            scanner.scanIndexed(files, prefs.readDuplicateExclusionKeywords()) {
+                check(hasPermission()) { "Shared storage permission is required." }
+                progress(it)
+            }.also { check(hasPermission()) { "Shared storage permission is required." } }
+        }
+    }
+
+    fun clearScan() {
+        if (state.value.removing) return
+        job?.cancel()
+        job = null
+        mutableState.value = DuplicateState()
+    }
+
+    private fun startScan(scan: suspend ((DuplicateScanProgress) -> Unit) -> DuplicateScan) {
+        if (job?.isActive == true || state.value.removing) return
         mutableState.value = DuplicateState(scanning = true)
         job = viewModelScope.launch {
             try {
-                pendingSave?.join()
                 var lastUpdate = 0L
-                val result = scanner.scan(File(path), prefs.readDuplicateExclusionKeywords()) { progress ->
+                val result = scan { progress ->
                     val now = System.nanoTime()
-                    if (now - lastUpdate > 100_000_000L) {
+                    if (isActive && now - lastUpdate > 100_000_000L) {
                         lastUpdate = now
                         mutableState.update { it.copy(progress = progress) }
                     }
                 }
                 mutableState.update { it.copy(scanning = false, result = result) }
             } catch (cancelled: CancellationException) {
-                mutableState.update { it.copy(scanning = false, message = UiText.Resource(R.string.duplicates_cancelled)) }
+                // A cancelled older scan must not overwrite a newer scan's state.
+                throw cancelled
             } catch (error: Exception) {
-                mutableState.update { it.copy(scanning = false, message = UiText.Dynamic(error.message ?: "Scan failed.")) }
+                if (isActive) mutableState.update { it.copy(scanning = false, message = UiText.Dynamic(error.message ?: "Scan failed.")) }
             }
         }
     }
 
-    fun cancelScan() { if (state.value.scanning) job?.cancel() }
+    fun cancelScan() {
+        if (state.value.scanning) {
+            job?.cancel()
+            mutableState.update { it.copy(scanning = false, message = UiText.Resource(R.string.duplicates_cancelled)) }
+        }
+    }
 
     fun toggle(path: String) {
         mutableState.update { state ->

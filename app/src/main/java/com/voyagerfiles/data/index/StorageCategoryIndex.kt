@@ -81,11 +81,19 @@ class StorageCategoryIndex(
         return scanMatching(volumes, showHidden, hasPermission, includeDirectories = true) { it.name.contains(name, ignoreCase = true) }
     }
 
+    fun scanAll(
+        volumes: List<StorageVolumeInfo>,
+        showHidden: Boolean,
+        hasPermission: () -> Boolean,
+    ): Flow<CategoryIndexState> = scanMatching(volumes, showHidden, hasPermission,
+        includeDirectories = true, excludeTrash = true) { true }
+
     private fun scanMatching(
         volumes: List<StorageVolumeInfo>,
         showHidden: Boolean,
         hasPermission: () -> Boolean,
         includeDirectories: Boolean = false,
+        excludeTrash: Boolean = false,
         accepts: (FileItem) -> Boolean,
     ): Flow<CategoryIndexState> = flow {
         val matches = mutableListOf<FileItem>()
@@ -123,6 +131,10 @@ class StorageCategoryIndex(
             if (visitedSinceUpdate >= 256 || System.nanoTime() - lastUpdate >= 250_000_000L) publish()
             try {
                 if (depth > 0 && path in visitedRoots) {
+                    skipped()
+                    return
+                }
+                if (excludeTrash && path.fileName.toString() == ".VoyagerTrash") {
                     skipped()
                     return
                 }

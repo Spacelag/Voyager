@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="analysis_title">Storage analysis</string>
+    <string name="analysis_other">Other files</string>
+    <string name="analysis_scope">Volume totals include app data and other space Voyager cannot inspect. The breakdown covers accessible shared files only, not total device storage.</string>
+    <string name="analysis_total">Total: %1$s</string>
+    <string name="analysis_used_available">%1$s used · %2$s available</string>
+    <string name="analysis_shared_files">Shared files · %1$s</string>
+    <plurals name="analysis_category_size">
+        <item quantity="one">%1$d file · %2$s</item>
+        <item quantity="other">%1$d files · %2$s</item>
+    </plurals>
+    <string name="analysis_largest_files">Largest files</string>
+    <string name="analysis_largest_directories">Largest directories</string>
+    <string name="analysis_directory_scope">Directory sizes include accessible descendants. Nested directory totals overlap.</string>
+    <string name="analysis_duplicate_scope">Files from the latest shared-storage analysis. Excluded folders and Trash are omitted. Refresh the analysis to discover new files.</string>
+    <string name="analysis_inspect_file">Open %1$s</string>
+    <string name="analysis_empty">No accessible files found.</string>
+    <string name="analysis_limits">Unreadable paths, symbolic links and Voyager Trash are excluded. Analysis is limited to 50,000 entries and 128 directory levels; limited or partial results may undercount usage.</string>
     <string name="unknown_error">Bilinmeyen hata</string>
     <string name="operation_failed">Could not %1$s: %2$s</string>
     <string name="operation_download">download</string>
