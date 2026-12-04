@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PhoneAndroid
@@ -92,6 +93,7 @@ fun HomeScreen(
     onRequestAllFilesAccess: () -> Unit,
     onNavigateToCategory: (StorageCategory) -> Unit = {},
     onNavigateToSearch: () -> Unit = {},
+    onNavigateToRecents: () -> Unit = {},
 ) {
     val bookmarks by viewModel.bookmarks.collectAsState()
     val dismissedTranslationNotices by viewModel.dismissedTranslationNotices.collectAsState()
@@ -301,6 +303,17 @@ fun HomeScreen(
                                     }
                                 }
                             }
+                        }
+                    }
+
+                    HomeSection.RECENT_FILES -> {
+                        item(key = "recent-files") {
+                            QuickAccessCard(
+                                icon = Icons.Filled.History,
+                                label = stringResource(R.string.recents_title),
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = onNavigateToRecents,
+                            )
                         }
                     }
 

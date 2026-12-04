@@ -57,6 +57,7 @@ sealed class Screen(val route: String) {
         fun createRoute(category: StorageCategory): String = "category/${category.name}"
     }
     data object Search : Screen("search")
+    data object Recents : Screen("recents")
     data object Connections : Screen("connections")
     data object Trash : Screen("trash")
     data object Settings : Screen("settings")
@@ -157,6 +158,7 @@ fun AppNavigation(
                     onRequestAllFilesAccess = onRequestAllFilesAccess,
                     onNavigateToCategory = { navController.navigate(Screen.Category.createRoute(it)) },
                     onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                    onNavigateToRecents = { navController.navigate(Screen.Recents.route) },
                 )
             }
 
@@ -167,8 +169,12 @@ fun AppNavigation(
                 BrowserScreen(
                     viewModel = viewModel,
                     onNavigateBack = {
-                        if (navController.previousBackStackEntry?.destination?.route == Screen.Search.route) navController.popBackStack()
-                        else navController.navigateHome()
+                        val previousRoute = navController.previousBackStackEntry?.destination?.route
+                        if (previousRoute != null && previousRoute != Screen.Home.route) {
+                            navController.popBackStack()
+                        } else {
+                            navController.navigateHome()
+                        }
                     },
                     onFindDuplicates = { path -> navController.navigate(Screen.Duplicates.createRoute(path)) },
                     hasAllFilesAccess = hasAllFilesAccess,
@@ -206,6 +212,21 @@ fun AppNavigation(
                         onNavigateBack = { navController.popBackStack() },
                     )
                 }
+            }
+
+            composable(Screen.Recents.route) {
+                val browseState by viewModel.browseState.collectAsState()
+                RecentFilesScreen(
+                    browser = viewModel,
+                    showHidden = browseState.showHidden,
+                    hasAllFilesAccess = hasAllFilesAccess,
+                    onRequestAllFilesAccess = onRequestAllFilesAccess,
+                    onNavigateBack = { navController.popBackStack() },
+                    onOpenFolder = { path ->
+                        viewModel.openLocalRoot(path)
+                        navController.navigate(Screen.Browser.createRoute(path))
+                    },
+                )
             }
 
             composable(Screen.Search.route) {
